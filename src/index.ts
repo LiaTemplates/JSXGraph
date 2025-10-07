@@ -111,6 +111,7 @@ export class JSXGraph extends HTMLElement {
       this.code_ = this.code_.replace(/&amp;/g, '&')
       this.code_ = this.code_.replace(/&#39;/g, "'")
       this.code_ = this.code_.replace(/&quot;/g, '"')
+      this.code_ = this.code_.replace('BOARDID', 'jxgbox')
 
       if (this.getBool('background') !== false) {
         this.container.style.backgroundColor = '#eee'

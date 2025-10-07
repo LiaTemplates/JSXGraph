@@ -1,7 +1,7 @@
 <!--
 author:  André Dietrich
 
-version: 0.0.2
+version: 0.0.3
 
 email:   LiaScript@web.de
 
@@ -69,9 +69,9 @@ Like with other LiaScript templates, there are three ways to integrate JSXGraph,
 
    `import: https://raw.githubusercontent.com/liaTemplates/JSXGraph/main/README.md`
 
-   or the current version 0.0.2 via:
+   or the current version 0.0.3 via:
 
-   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.2/README.md`
+   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.3/README.md`
 
 2. __Copy the definitions into your Project__
 
@@ -99,11 +99,11 @@ var txt = board.create('text', [-9, -5,
 ```
 
     --{{1}}--
-Optionally, you can also manually change the parameters of the board, therefor the board has to be named `board` and is not newly created, but overwritten. And the element it is placed, is called `jxgbox`:
+Optionally, you can also manually change the parameters of the board, therefor the board has to be named `board` and is not newly created, but overwritten. And the element it is placed, is called `jxgbox` or use `BOARDID`:
 
       {{2}}
 ``` javascript @JSX.Graph
-board = JXG.JSXGraph.initBoard(jxgbox, {axis:true, boundingbox: [-8, 4, 8, -4]});
+board = JXG.JSXGraph.initBoard(BOARDID, {axis:true, boundingbox: [-8, 4, 8, -4]});
 
 var s = board.create('slider',[[1,3],[5,3],[1,10,50]],{name:'n',snapWidth:1});
 var a = board.create('slider',[[1,2],[5,2],[-10,-3,0]],{name:'start'});
@@ -129,7 +129,7 @@ board.create('text',[-6,-3,function(){ return 'Sum='+(JXG.Math.Numerics.riemanns
 This macro allows you to create a JSXGraph board with custom parameters. You can specify the bounding box, axis visibility, and other parameters directly in the macro.
 
 
-``` javascript @JSX.Graph.withParams(`boundingbox="[-5, 5, 5, -5]" showNavigation="false"`)
+```js @JSX.Graph.withParams(`boundingbox="[-5, 5, 5, -5]" showNavigation="false"`)
 var A = [],
     s = [],
     B = [],
