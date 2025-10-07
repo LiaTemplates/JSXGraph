@@ -1,5 +1,49 @@
 import * as JXG from 'jsxgraph'
 
+function evalError(customIdentifier: string, code: string, err: any) {
+  let line = err.lineNumber || err.line || null
+  let column = err.columnNumber || err.column || null
+  // Try to extract line/column from error.stack if not present
+  if ((!line || !column) && err.stack) {
+    const match = err.stack.match(/<anonymous>:(\d+):(\d+)/)
+    if (match) {
+      line = parseInt(match[1], 10)
+      column = parseInt(match[2], 10)
+    }
+  }
+
+  const codeLines = code.split('\n')
+  let formatted = '\n--- JS Error ---\n'
+  let styles: string[] = []
+  let args: any[] = []
+  codeLines.forEach((l, idx) => {
+    const ln = idx + 1
+    // Line number in gray, code in default
+    formatted += '%c' + ln + ':%c ' + l + '\n'
+    styles.push('color: gray; font-family: monospace;')
+    styles.push('color: white; font-family: monospace;')
+    if (line && ln === line) {
+      // Caret and error message in red
+      formatted +=
+        '%c' +
+        '    ' +
+        ' '.repeat(column ? column - 1 : 0) +
+        '^' +
+        err.message +
+        '\n'
+      styles.push('color: red; font-weight: bold; font-family: monospace;')
+    }
+  })
+
+  formatted += '--- End ---\n'
+  console.error(
+    '%c' + customIdentifier + ' => ' + err.message,
+    'color: red; font-weight: bold;'
+  )
+
+  console.error(formatted, ...styles)
+}
+
 export class JSXGraph extends HTMLElement {
   private board: any // Will be properly typed when integrating actual JSXGraph library
   private container: HTMLDivElement
@@ -64,6 +108,9 @@ export class JSXGraph extends HTMLElement {
       // Replace these lines:
       this.code_ = this.code_.replace(/&lt;/g, '<')
       this.code_ = this.code_.replace(/&gt;/g, '>')
+      this.code_ = this.code_.replace(/&amp;/g, '&')
+      this.code_ = this.code_.replace(/&#39;/g, "'")
+      this.code_ = this.code_.replace(/&quot;/g, '"')
 
       if (this.getBool('background') !== false) {
         this.container.style.backgroundColor = '#eee'
@@ -76,7 +123,7 @@ export class JSXGraph extends HTMLElement {
       eval(this.code_)
       this.board = board
     } catch (error) {
-      console.error('Error evaluating JSXGraph code:', error)
+      evalError('JSXGraph', this.code_, error)
     }
   }
 
