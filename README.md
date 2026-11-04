@@ -425,7 +425,7 @@ var ico = view.create('polyhedron3d', [vertexList, faceArray], {
 ```
 @JSX.Eval
 
-## @JSX.Load
+## `@JSX.Load`
 
     --{{0}}--
 This macro allows you to load JSXGraph code from an external file. It is useful for organizing your code and reusing it across multiple projects. Simply provide the URL of the file containing the JSXGraph code.
