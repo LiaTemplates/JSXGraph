@@ -32,6 +32,55 @@ if (w.MathJax?.startup?.promise) {
   })
 }
 
+// Waiting times (ms) before a board whose code hit a ReferenceError is drawn again
+const RETRY_DELAYS = [100, 200, 400, 800, 1500]
+
+// Hand-drawn looks, selected with <jsx-graph sketch="...">. Each one is the
+// content of an SVG <filter>: feTurbulence makes noise, feDisplacementMap
+// shakes the strokes with it, a second fine noise used as mask gives grain.
+const SKETCH_STYLES: Record<string, { filter: string; background: string }> = {
+  // graphite: shaky, grainy, almost grey
+  pencil: {
+    background: '#fdfdf8',
+    filter: `
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="4" xChannelSelector="R" yChannelSelector="G" result="shaky"/>
+      <feColorMatrix in="shaky" type="saturate" values="0.15" result="grey"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="7" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 0 0 0 -0.6" result="mask"/>
+      <feComposite in="grey" in2="mask" operator="in"/>`,
+  },
+  // chalk on a blackboard: light colours, strong grain
+  chalk: {
+    background: '#2f4a3a',
+    filter: `
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="5" xChannelSelector="R" yChannelSelector="G" result="shaky"/>
+      <feColorMatrix in="shaky" type="matrix" values="0.45 0 0 0 0.55  0 0.45 0 0 0.55  0 0 0.45 0 0.55  0 0 0 1 0" result="light"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.2 0 0 0 -0.75" result="mask"/>
+      <feComposite in="light" in2="mask" operator="in"/>`,
+  },
+  // watercolour: bleeding edges, uneven areas
+  watercolor: {
+    background: '#fbf7ee',
+    filter: `
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="9" xChannelSelector="R" yChannelSelector="G" result="bleed"/>
+      <feGaussianBlur in="bleed" stdDeviation="0.9" result="soft"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="9" result="paper"/>
+      <feColorMatrix in="paper" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.2 0 0 0 0.1" result="mask"/>
+      <feComposite in="soft" in2="mask" operator="in"/>`,
+  },
+  // felt-tip pen: shaky, but solid strokes
+  felt: {
+    background: '#fdfdf8',
+    filter: `
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="2" seed="4" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="6" xChannelSelector="R" yChannelSelector="G"/>`,
+  },
+}
+
 function evalError(customIdentifier: string, code: string, err: any) {
   let line = err.lineNumber || err.line || null
   let column = err.columnNumber || err.column || null
@@ -126,7 +175,7 @@ export class JSXGraph extends HTMLElement {
     }
   }
 
-  private initBoard(): void {
+  private initBoard(attempt = 0): void {
     // MathJax's SVG stylesheet (it hides the assistive MathML copy of each
     // formula, among others) sits in document.head; the shadow DOM needs its own
     if (w.MathJax?.svgStylesheet && !this.shadowRoot?.getElementById('MJX-SVG-styles')) {
@@ -145,6 +194,13 @@ export class JSXGraph extends HTMLElement {
 
     let board = JXG.JSXGraph.initBoard(jxgbox, this.options)
     this.board = board
+
+    const sketch = this.getString('sketch')
+    if (sketch && SKETCH_STYLES[sketch]) {
+      // texts as SVG, otherwise they are HTML and not filtered
+      board.options.text.display = 'internal'
+    }
+
     if (!this.code_) {
       this.code_ = this.innerText || this.innerHTML || ''
       // Replace these lines:
@@ -171,8 +227,59 @@ export class JSXGraph extends HTMLElement {
         this.board = board
       }
     } catch (error) {
+      // LiaScript defines <jsx-graph> before the course's own script: files
+      // and @onload have run, so a global they define may not exist yet:
+      // throw this board away and try again a little later.
+      if (
+        error instanceof ReferenceError &&
+        attempt < RETRY_DELAYS.length &&
+        this.isConnected
+      ) {
+        if (board !== this.board) JXG.JSXGraph.freeBoard(board)
+        JXG.JSXGraph.freeBoard(this.board)
+        this.board = null
+        setTimeout(() => {
+          if (this.isConnected && !this.board) this.initBoard(attempt + 1)
+        }, RETRY_DELAYS[attempt])
+        return
+      }
       evalError('JSXGraph', this.code_, error)
     }
+
+    if (sketch) this.applySketch(sketch)
+  }
+
+  /** Hand-drawn look: an SVG filter on the whole board drawing. */
+  private applySketch(name: string): void {
+    const style = SKETCH_STYLES[name]
+    const svg = this.board?.renderer?.svgRoot
+    if (!style || !svg) {
+      console.warn(
+        `JSXGraph: unknown sketch style "${name}", use one of: ` +
+          Object.keys(SKETCH_STYLES).join(', ')
+      )
+      return
+    }
+
+    const id = 'jsx-sketch-' + name
+    if (!this.board.renderer.defs.querySelector('#' + id)) {
+      const filter = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'filter'
+      )
+      filter.setAttribute('id', id)
+      filter.setAttribute('x', '-5%')
+      filter.setAttribute('y', '-5%')
+      filter.setAttribute('width', '110%')
+      filter.setAttribute('height', '110%')
+      filter.innerHTML = style.filter
+      this.board.renderer.defs.appendChild(filter)
+    }
+
+    for (const layer of this.board.renderer.layer) {
+      layer.setAttribute('filter', `url(#${id})`)
+    }
+    this.container.style.backgroundColor = style.background
   }
 
   private getOptions(): any {

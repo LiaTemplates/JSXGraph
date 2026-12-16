@@ -1,7 +1,7 @@
 <!--
 author:  André Dietrich
 
-version: 0.0.4
+version: 0.0.5
 
 email:   LiaScript@web.de
 
@@ -77,9 +77,9 @@ Like with other LiaScript templates, there are three ways to integrate JSXGraph,
 
    `import: https://raw.githubusercontent.com/liaTemplates/JSXGraph/main/README.md`
 
-   or the current version 0.0.4 via:
+   or the current version 0.0.5 via:
 
-   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.4/README.md`
+   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.5/README.md`
 
 2. __Copy the definitions into your Project__
 
@@ -481,6 +481,55 @@ c = circumcircle(A, B, C) <<strokeColor: 'red'>>;
 $log(A.X() < B.X());
 ```
 @JSX.Jessie.Eval
+
+## Hand-drawn styles
+
+    --{{0}}--
+With the attribute `sketch`, a board looks as if it were drawn by hand. There are four styles: `pencil`, `chalk`, `watercolor` and `felt`. Pass it with `@JSX.Graph.withParams`. Texts are then drawn into the SVG, so that they get the same look; formulas typeset with MathJax stay as they are.
+
+`pencil`
+
+```js @JSX.Graph.withParams(`sketch="pencil" keepaspectratio="true"`)
+board.options.text.fontSize = 18
+var A = board.create('point', [-6, -2], {name: 'A', strokeColor: '#333', fillColor: '#333'})
+var B = board.create('point', [6, -2], {name: 'B', strokeColor: '#333', fillColor: '#333'})
+var M = board.create('midpoint', [A, B], {name: 'M', size: 2})
+var k = board.create('circle', [M, A], {strokeColor: '#333', strokeWidth: 3})
+var C = board.create('glider', [2, 4, k], {name: 'C', strokeColor: '#c33', fillColor: '#c33'})
+board.create('polygon', [A, B, C], {fillColor: '#999', fillOpacity: 0.15, borders: {strokeColor: '#222', strokeWidth: 3.5}})
+board.create('angle', [A, C, B], {radius: 1.5, name: '90°', fillColor: '#555', strokeColor: '#333'})
+board.create('text', [-9, 8, 'Thales: move C'], {fontSize: 22})
+```
+
+`chalk`
+
+```js @JSX.Graph.withParams(`sketch="chalk"`)
+board.options.text.fontSize = 18
+var a = board.create('slider', [[2, -8], [7, -8], [-3, 1, 3]], {name: 'a'})
+board.create('functiongraph', [x => a.Value() * Math.sin(x)], {strokeColor: '#ffeb7a', strokeWidth: 4})
+board.create('functiongraph', [x => 0.1 * x * x - 3], {strokeColor: '#9fe0ff', strokeWidth: 4})
+board.create('text', [-9, 8, 'f(x) = a · sin(x)'], {fontSize: 24, strokeColor: '#ffeb7a'})
+```
+
+`watercolor`
+
+```js @JSX.Graph.withParams(`sketch="watercolor" keepaspectratio="true"`)
+var P = [[-7, -6], [-2, 6], [3, -1], [8, 5], [8, -7]].map(c => board.create('point', c, {withLabel: false, size: 4, color: '#345'}))
+board.create('polygon', [P[0], P[1], P[2]], {fillColor: '#2a7fd4', fillOpacity: 0.55, borders: {strokeColor: '#1d5a99', strokeWidth: 2}})
+board.create('polygon', [P[2], P[3], P[4]], {fillColor: '#e0663a', fillOpacity: 0.55, borders: {strokeColor: '#a3431f', strokeWidth: 2}})
+board.create('polygon', [P[0], P[2], P[4]], {fillColor: '#4caf50', fillOpacity: 0.45, borders: {strokeColor: '#2e7d32', strokeWidth: 2}})
+board.create('circle', [[-5, 5], 2], {fillColor: '#f2c230', fillOpacity: 0.6, strokeColor: '#c49000'})
+```
+
+`felt`
+
+```js @JSX.Graph.withParams(`sketch="felt"`)
+board.options.text.fontSize = 18
+var n = board.create('slider', [[1, 8], [6, 8], [2, 6, 30]], {name: 'n', snapWidth: 1})
+var f = x => 4 * Math.sin(x / 2) + 2
+board.create('functiongraph', [f, -8, 8], {strokeColor: '#1b3a8a', strokeWidth: 3})
+board.create('riemannsum', [f, () => n.Value(), 'middle', -8, 8], {fillColor: '#ff8a65', fillOpacity: 0.35, strokeColor: '#bf360c', strokeWidth: 1.5})
+```
 
 ## Implementation
 
