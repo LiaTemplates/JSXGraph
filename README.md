@@ -128,7 +128,7 @@ var os = board.create('riemannsum',[f,
     ],
     {fillColor:'#ffff00', fillOpacity:0.3});
 
-board.create('text',[-6,-3,function(){ return 'Sum='+(JXG.Math.Numerics.riemannsum(f,s.Value(),'left',a.Value(),b.Value())).toFixed(4); }]);
+board.create('text',[-6,-3,function(){ return 'Sum='+(JXG.Math.Numerics.riemann(f,s.Value(),'left',a.Value(),b.Value())[2]).toFixed(4); }]);
 ```
 
 ## `@JSX.Graph.withParams`
@@ -303,14 +303,14 @@ var chart = board.create('chart', [f], {
 
 var dataArr = [4, 1, 3, 2, 5, 6.5, 1.5, 2, 0.5, 1.5, -1]
 var chart2 = board.create('chart', dataArr, { chartStyle: 'line,point' })
-chart2[0].setAttribute('strokeColor:black', 'strokeWidth:2pt')
+chart2[0].setAttribute('strokeColor:black', 'strokeWidth:2')
 for (var i = 0; i < 11; i++) {
   chart2[1][i].setAttribute({
     strokeColor: 'black',
     fillColor: 'white',
     face: '[]',
     size: 4,
-    strokeWidth: '2pt',
+    strokeWidth: 2,
   })
 }
 board.unsuspendUpdate()
