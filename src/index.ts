@@ -48,7 +48,8 @@ export class JSXGraph extends HTMLElement {
   private board: any // Will be properly typed when integrating actual JSXGraph library
   private container: HTMLDivElement
 
-  private code_: string
+  private jessie: boolean = false
+  private code_: string = ''
   private options: any
 
   static get observedAttributes(): string[] {
@@ -64,6 +65,7 @@ export class JSXGraph extends HTMLElement {
     this.attachShadow({ mode: 'open' })
     this.shadowRoot?.appendChild(this.container)
     this.options = this.getOptions()
+    this.jessie = this.getBool('jessie') || false
 
     // Add event listener for double-click
     this.container.addEventListener(
@@ -121,8 +123,13 @@ export class JSXGraph extends HTMLElement {
 
     try {
       // console.log('Evaluating JSXGraph code:', this.code_)
-      eval(this.code_)
-      this.board = board
+      if (this.jessie) {
+        // every board carries its own JessieCode parser (board.jc)
+        board.jc.parse(this.code_)
+      } else {
+        eval(this.code_)
+        this.board = board
+      }
     } catch (error) {
       evalError('JSXGraph', this.code_, error)
     }

@@ -1,7 +1,7 @@
 <!--
 author:  André Dietrich
 
-version: 0.0.3
+version: 0.0.4
 
 email:   LiaScript@web.de
 
@@ -16,6 +16,12 @@ script:  dist/index.js
 
 @JSX.Graph
 <jsx-graph>
+@0
+</jsx-graph>
+@end
+
+@JSX.Jessie.Graph
+<jsx-graph jessie="true">
 @0
 </jsx-graph>
 @end
@@ -36,9 +42,11 @@ const code = `//jsx
 </script>
 @end
 
-@JSX.Eval: <script>console.html(`<jsx-graph>@input</jsx-graph>`); ""</script>
+@JSX.Eval: <script>console.html("<jsx-graph>" + `@'input`.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>"); ""</script>
 
-@JSX.Load: <script style="display: block; width: 100%" modify="false" run-once>fetch("@0").then(r => r.text()).then(t => send.lia(`HTML: <jsx-graph>${t}</jsx-graph>`)); "LIA: wait"</script>
+@JSX.Jessie.Eval: <script>console.html('<jsx-graph jessie="true">' + `@'input`.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>"); ""</script>
+
+@JSX.Load: <script style="display: block; width: 100%" modify="false" run-once>fetch("@0").then(r => r.text()).then(t => send.lia("HTML: <jsx-graph>" + t.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>")); "LIA: wait"</script>
 
 -->
 
@@ -69,9 +77,9 @@ Like with other LiaScript templates, there are three ways to integrate JSXGraph,
 
    `import: https://raw.githubusercontent.com/liaTemplates/JSXGraph/main/README.md`
 
-   or the current version 0.0.3 via:
+   or the current version 0.0.4 via:
 
-   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.3/README.md`
+   `import: https://raw.githubusercontent.com/LiaTemplates/JSXGraph/0.0.4/README.md`
 
 2. __Copy the definitions into your Project__
 
@@ -434,6 +442,46 @@ This macro allows you to load JSXGraph code from an external file. It is useful 
 
 @[JSX.Load](test.js)
 
+## `@JSX.Jessie.Graph`
+
+    --{{0}}--
+[JessieCode](https://jsxgraph.org/docs/symbols/JessieCode.html) is the short scripting language of JSXGraph. Instead of `board.create('point', [0, 0], {name: 'O'})` you write `O = point(0, 0) <<name: 'O'>>;`. The board is available as `$board`. This macro works like `@JSX.Graph`, but evaluates the code block as JessieCode.
+
+```js @JSX.Jessie.Graph
+$board.setView([-7,4,7,-4],keepaspectratio=true);
+O=point(0,0)<<name:'0',fixed:true>>;
+U=point(1,0)<<name:'1',fixed:true>>;
+I=point(0,1)<<name:'i',fixed:true>>;
+x=line(O,U)<<withLabel:true,name:'x',lastArrow:true>>;
+y=line(O,I)<<withLabel:true,name:'y',lastArrow:true>>;
+r = 3;
+c=circle(O,r);
+p=point(1,1)<<color:'lime'>>;
+g=<<x:1,y:1>>;
+p.on('drag',function(){
+	if(sqrt(p.X()^2+p.Y()^2)>r) {
+		p.moveTo([g.x,g.y]);
+	};
+	g.x=p.X();
+	g.y=p.Y();
+});
+```
+
+## `@JSX.Jessie.Eval`
+
+    --{{0}}--
+Like `@JSX.Eval`, this macro turns a code block into an editable and executable one, but for JessieCode. Change the code and press the run button. Output of `$log(...)` goes to the browser console.
+
+``` text
+A = point(-3, -2) <<name: 'A'>>;
+B = point(3, -2) <<name: 'B'>>;
+C = point(0, 3) <<name: 'C', color: 'lime'>>;
+t = polygon(A, B, C) <<fillOpacity: 0.2>>;
+c = circumcircle(A, B, C) <<strokeColor: 'red'>>;
+$log(A.X() < B.X());
+```
+@JSX.Jessie.Eval
+
 ## Implementation
 
 The LiaScript implementation of JSXGraph is based on a custom webcomponent `<jsx-graph>`. See the implementation in [src/index.ts](src/index.ts) for more details.
@@ -463,7 +511,15 @@ const code = `//jsx
 </script>
 @end
 
-@JSX.Eval: <script>console.html(`<jsx-graph>@input</jsx-graph>`); ""</script>
+@JSX.Jessie.Graph
+<jsx-graph jessie="true">
+@0
+</jsx-graph>
+@end
 
-@JSX.Load: <script style="display: block; width: 100%" modify="false" run-once>fetch("@0").then(r => r.text()).then(t => send.lia(`HTML: <jsx-graph>${t}</jsx-graph>`)); "LIA: wait"</script>
+@JSX.Eval: <script>console.html("<jsx-graph>" + `@'input`.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>"); ""</script>
+
+@JSX.Jessie.Eval: <script>console.html('<jsx-graph jessie="true">' + `@'input`.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>"); ""</script>
+
+@JSX.Load: <script style="display: block; width: 100%" modify="false" run-once>fetch("@0").then(r => r.text()).then(t => send.lia("HTML: <jsx-graph>" + t.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</jsx-graph>")); "LIA: wait"</script>
 ```
