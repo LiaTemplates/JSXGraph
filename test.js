@@ -1,5 +1,5 @@
-JXG.Options.slider.snapValues = [-5, -2, -1, 0, 1, 2, 5]
-JXG.Options.slider.snapValueDistance = 0.2
+board.options.slider.snapValues = [-5, -2, -1, 0, 1, 2, 5]
+board.options.slider.snapValueDistance = 0.2
 
 var a = board.create(
   'slider',

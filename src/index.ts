@@ -1,5 +1,37 @@
 import * as JXG from 'jsxgraph'
 
+// MathJax configuration, read by MathJax when it loads after this bundle.
+// The boards live in a shadow DOM, which the stylesheet of the CHTML output
+// (in document.head) does not reach. SVG output with a local font cache puts
+// everything a formula needs into its own <svg>. The LiaScript page itself is
+// rendered with KaTeX, so MathJax must not typeset the whole document.
+//
+// JSXGraph typesets a label only once, when its text is set; if MathJax is
+// not ready then, the formula stays raw. Boards are therefore drawn only
+// after mathJaxReady.
+const w = window as any
+let mathJaxReady: Promise<unknown> = Promise.resolve()
+
+if (w.MathJax?.startup?.promise) {
+  // MathJax is already loaded
+  mathJaxReady = w.MathJax.startup.promise.catch(() => {})
+} else if (!w.MathJax) {
+  mathJaxReady = new Promise((resolve) => {
+    w.MathJax = {
+      startup: {
+        typeset: false,
+        ready() {
+          w.MathJax.startup.defaultReady()
+          w.MathJax.startup.promise.then(resolve, resolve)
+        },
+      },
+      svg: { fontCache: 'local' },
+    }
+    // MathJax did not load: draw the boards without it
+    setTimeout(resolve, 5000)
+  })
+}
+
 function evalError(customIdentifier: string, code: string, err: any) {
   let line = err.lineNumber || err.line || null
   let column = err.columnNumber || err.column || null
@@ -73,7 +105,9 @@ export class JSXGraph extends HTMLElement {
       this.handleDoubleClick.bind(this)
     )
 
-    this.initBoard()
+    mathJaxReady.then(() => {
+      if (this.isConnected) this.initBoard()
+    })
   }
 
   disconnectedCallback(): void {
@@ -93,6 +127,12 @@ export class JSXGraph extends HTMLElement {
   }
 
   private initBoard(): void {
+    // MathJax's SVG stylesheet (it hides the assistive MathML copy of each
+    // formula, among others) sits in document.head; the shadow DOM needs its own
+    if (w.MathJax?.svgStylesheet && !this.shadowRoot?.getElementById('MJX-SVG-styles')) {
+      this.shadowRoot?.appendChild(w.MathJax.svgStylesheet().cloneNode(true))
+    }
+
     this.container.style.width = '100%'
     this.container.style.aspectRatio = '10 / 6'
     this.container.style.maxHeight = '80vh'

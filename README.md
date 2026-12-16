@@ -11,8 +11,8 @@ logo:    logo.gif
 
 comment: This template allows you to create JSXGraph graphs in LiaScript.
 
-script:  https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
 script:  dist/index.js
+script:  https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js
 
 @JSX.Graph
 <jsx-graph>
@@ -89,11 +89,11 @@ Like with other LiaScript templates, there are three ways to integrate JSXGraph,
 ## `@JSX.Graph`
 
     --{{0}}--
-This is the most common way to create JSXGraph graphs in LiaScript. It allows you to create a JSXGraph board with the default parameters. The board is created with the default bounding box and axis settings. You can use the `@JSX.Graph.withParams` macro to customize the board parameters.
+This is the most common way to create JSXGraph graphs in LiaScript. It allows you to create a JSXGraph board with the default parameters. The board is created with the default bounding box and axis settings. You can use the `@JSX.Graph.withParams` macro to customize the board parameters. The board already exists when your code runs, so set default attributes via `board.options` (for example `board.options.text.useMathJax = true`), not via `JXG.Options`: the global `JXG.Options` only affect boards created afterwards, and then all of them.
 
 ``` javascript @JSX.Graph
-JXG.Options.slider.snapValues = [-5, -2, -1, 0, 1, 2, 5];
-JXG.Options.slider.snapValueDistance = 0.2;
+board.options.slider.snapValues = [-5, -2, -1, 0, 1, 2, 5];
+board.options.slider.snapValueDistance = 0.2;
 
 var a = board.create('slider', [[2, -5], [7, -5], [-5, 1, 5]], { name: 'a' });
 var b = board.create('slider', [[2, -6], [7, -6], [-5, 0, 5]], { name: 'b' });
@@ -193,9 +193,9 @@ for (k = 0; k < 5; k++) {
 
 
 ``` javascript @JSX.Graph.withParams(`boundingbox="[-5, 5, 5, -5]" axis="false" showNavigation="false"`)
-JXG.Options.label.autoPosition = true;
-JXG.Options.text.useMathJax = true;
-JXG.Options.text.fontSize = 16;
+board.options.label.autoPosition = true;
+board.options.text.useMathJax = true;
+board.options.text.fontSize = 16;
 
 var p1 = board.create('point', [-3, -3], {
     name: '\\(p_1\\)'
@@ -488,6 +488,7 @@ The LiaScript implementation of JSXGraph is based on a custom webcomponent `<jsx
 
 ``` html
 script:  dist/index.js
+script:  https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js
 
 @JSX.Graph
 <jsx-graph>
